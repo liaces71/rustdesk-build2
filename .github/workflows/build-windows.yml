@@ -1,6 +1,6 @@
 # TEMPLATE (rustdesk-custom-client skill): Windows x86_64 客户端构建。
 # 已知可用：run 36659636912。配套 bridge.yml 必须同置于 .github/workflows/。
-# 改私有仓库：改 env.PRIV_REPO；改品牌前缀：搜 "weimbio-1.5.0-" 替换。
+# 改私有仓库：改 env.PRIV_REPO；改品牌前缀：搜 "weimbio-1.5.5-" 替换。
 name: RustDesk Custom Client
 on:
   workflow_dispatch:
@@ -32,7 +32,7 @@ env:
   VCPKG_COMMIT_ID: "9e593bb18ea69cc5095e012465dcd675a822ed0d"
   VCPKG_CMAKE_VERSION: "4.3.0"
   ARMV7_VCPKG_COMMIT_ID: "6f29f12e82a8293156836ad81cc9bf5af41fe836" # 2025.01.13, got "/opt/artifacts/vcpkg/vcpkg: No such file or directory" with latest version
-  VERSION: "1.5.0"
+  VERSION: "1.5.5"
   NDK_VERSION: "r28c"
   #signing keys env variable checks
   ANDROID_SIGNING_KEY: "${{ secrets.ANDROID_SIGNING_KEY }}"
@@ -100,7 +100,7 @@ jobs:
       - name: Checkout RustDesk source (official)
         shell: bash
         run: |
-          git clone --depth 1 --recurse-submodules --shallow-submodules https://github.com/rustdesk/rustdesk.git rd_src
+          git clone --depth 1 --branch 1.5.5 --recurse-submodules --shallow-submodules https://github.com/rustdesk/rustdesk.git rd_src
           shopt -s dotglob
           mv rd_src/* . 2>/dev/null || true
           for f in rd_src/.[!.]*; do [ -e "$f" ] && mv "$f" . 2>/dev/null || true; done
@@ -440,8 +440,8 @@ jobs:
         shell: bash
         run: |
           mkdir -p deliver
-          cp ./SignOutput/rustdesk-1.5.0-x86_64.exe ./deliver/weimbio-1.5.0-x86_64.exe
-          cp ./SignOutput/rustdesk-1.5.0-x86_64.msi ./deliver/weimbio-1.5.0-x86_64.msi
+          cp ./SignOutput/rustdesk-1.5.5-x86_64.exe ./deliver/weimbio-1.5.5-x86_64.exe
+          cp ./SignOutput/rustdesk-1.5.5-x86_64.msi ./deliver/weimbio-1.5.5-x86_64.msi
           ls -l ./deliver
 
       - name: Remove stale Windows assets from private release
@@ -450,7 +450,7 @@ jobs:
           GH_TOKEN: ${{ secrets.PAT }}
           PRIV_REPO: liaces71/rustdesk-custom-client
         run: |
-          for f in weimbio-1.5.0-x86_64.exe weimbio-1.5.0-x86_64.msi rustdesk-1.5.0-x86_64.exe rustdesk-1.5.0-x86_64.msi; do
+          for f in weimbio-1.5.5-x86_64.exe weimbio-1.5.5-x86_64.msi rustdesk-1.5.5-x86_64.exe rustdesk-1.5.5-x86_64.msi; do
             ids=$(curl -s -H "Authorization: Bearer $GH_TOKEN" "https://api.github.com/repos/$PRIV_REPO/releases/tags/custom" \
               | python -c "import sys,json; d=json.load(sys.stdin); print(' '.join(str(a['id']) for a in d.get('assets',[]) if a['name']=='$f'))" 2>/dev/null)
             for id in $ids; do
@@ -466,7 +466,7 @@ jobs:
           prerelease: true
           tag_name: custom
           files: |
-            ./deliver/weimbio-1.5.0-x86_64.exe
-            ./deliver/weimbio-1.5.0-x86_64.msi
+            ./deliver/weimbio-1.5.5-x86_64.exe
+            ./deliver/weimbio-1.5.5-x86_64.msi
 
   # The fallback for the flutter version, we use Sciter for 32bit Windows.
