@@ -147,6 +147,42 @@ jobs:
         with:
           version: ${{ env.LLVM_VERSION }}
 
+      # FIX (2026-12-20): subosito/flutter-action v2.12.0 runs setup.sh under Git Bash,
+      # which calls `unzip` to extract the Flutter SDK. windows-2022 Git Bash has no unzip,
+      # so extraction fails, the SDK is never installed, and `flutter doctor` dies with
+      # "flutter: command not found" (job fails in ~47s).
+      # Provide a PowerShell-backed unzip shim on PATH before flutter-action runs.
+      # Purely local (Expand-Archive is built into Windows) - no network dependency.
+      - name: Provide unzip for Git Bash (flutter-action setup.sh)
+        shell: bash
+        run: |
+          set -e
+          SHIM_DIR="$(cygpath -u "$RUNNER_TEMP")/unzip-shim"
+          mkdir -p "$SHIM_DIR"
+          cat > "$SHIM_DIR/unzip" <<'SHIM'
+          #!/usr/bin/env bash
+          # Minimal unzip shim for Git Bash on Windows runners, backed by Expand-Archive.
+          set -e
+          src=""
+          dest=""
+          while [ "$#" -gt 0 ]; do
+            case "$1" in
+              -d) dest="$2"; shift 2 ;;
+              -v) echo "unzip shim (PowerShell Expand-Archive)"; exit 0 ;;
+              -*) shift ;;
+              *) [ -z "$src" ] && src="$1"; shift ;;
+            esac
+          done
+          if [ -z "$src" ]; then echo "unzip shim: no archive given" >&2; exit 2; fi
+          if [ -z "$dest" ]; then dest="."; fi
+          wsrc="$(cygpath -w "$src")"
+          wdest="$(cygpath -w "$dest")"
+          mkdir -p "$dest"
+          powershell.exe -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '$wsrc' -DestinationPath '$wdest' -Force"
+          SHIM
+          chmod +x "$SHIM_DIR/unzip"
+          echo "$(cygpath -w "$SHIM_DIR")" >> "$GITHUB_PATH"
+          echo "unzip shim installed: $SHIM_DIR/unzip"
       - name: Install flutter
         id: flutter
         # arm64 builds with FLUTTER_WINDOWS_ARM_VERSION (>=3.44); x64 stays on FLUTTER_VERSION.
